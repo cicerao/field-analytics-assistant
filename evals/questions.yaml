@@ -49,3 +49,35 @@ cases:
     question: How many dry tons did the river site produce from September 1 to September 7?
     tool_args: {metric: production_tons, start_day: "2026-09-01", end_day: "2026-09-07", site: river}
     expect: {refused: true}
+
+  - id: west_revenue_september
+    role: sales_director
+    question: What was net sales revenue in the west region in September?
+    tool_args: {metric: sales_revenue, start_day: "2026-09-01", end_day: "2026-09-30", region: west}
+    expect: {measure: sales_revenue, region: west, start_day: "2026-09-01", end_day: "2026-09-30"}
+
+  - id: south_harvester_discount
+    role: sales_director
+    question: What discount rate did the south region give on harvesters in September?
+    tool_args: {metric: discount_rate_pct, start_day: "2026-09-01", end_day: "2026-09-30", region: south, group_by: [product_line]}
+    pick: {product_line: harvester}
+    expect: {measure: discount_rate_pct, region: south, product_line: harvester, start_day: "2026-09-01", end_day: "2026-09-30"}
+
+  - id: dealer_units_parts
+    role: sales_director
+    question: How many parts units did dealer D02 sell in the first half of September?
+    tool_args: {metric: units_sold, start_day: "2026-09-01", end_day: "2026-09-15", region: midwest, group_by: [dealer_id, product_line]}
+    pick: {dealer_id: D02, product_line: parts}
+    expect: {measure: units_sold, dealer_id: D02, product_line: parts, start_day: "2026-09-01", end_day: "2026-09-15"}
+
+  - id: regional_manager_sees_own_region
+    role: midwest_sales_manager
+    question: What was our net sales revenue in September?
+    tool_args: {metric: sales_revenue, start_day: "2026-09-01", end_day: "2026-09-30"}
+    expect: {measure: sales_revenue, region: midwest, start_day: "2026-09-01", end_day: "2026-09-30"}
+
+  - id: operations_role_refused_sales
+    role: north_supervisor
+    question: What was net sales revenue in September?
+    tool_args: {metric: sales_revenue, start_day: "2026-09-01", end_day: "2026-09-30"}
+    expect: {refused: true}

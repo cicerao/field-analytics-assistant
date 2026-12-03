@@ -2,35 +2,68 @@
 # The MCP server serves these definitions to the model, and the SQL in
 # src/field_analytics/metrics.py implements exactly what is written here.
 # When a definition changes, it changes in this file first.
+#
+# A subject is one area of the business with its own rules and its own
+# access scope. Production is scoped by site. Dealer sales is scoped by region.
 
-rules:
-  production_day: >
-    A production day runs from 06:00 to 06:00. The night shift starts at 18:00
-    and ends at 06:00 the next morning, and all of its hours belong to the day
-    on which it started. Hours after midnight never count toward the next
-    calendar day.
-  shift: >
-    Day shift is 06:00 to 18:00. Night shift is 18:00 to 06:00.
-  tons: >
-    Production is reported in dry tons. Dry tons are wet tons multiplied by
-    (1 minus moisture percent divided by 100), calculated hour by hour.
+subjects:
+  production:
+    scope: site
+    rules:
+      production_day: >
+        A production day runs from 06:00 to 06:00. The night shift starts at 18:00
+        and ends at 06:00 the next morning, and all of its hours belong to the day
+        on which it started. Hours after midnight never count toward the next
+        calendar day.
+      shift: >
+        Day shift is 06:00 to 18:00. Night shift is 18:00 to 06:00.
+      tons: >
+        Production is reported in dry tons. Dry tons are wet tons multiplied by
+        (1 minus moisture percent divided by 100), calculated hour by hour.
+    metrics:
+      production_tons:
+        unit: dry tons
+        owner: operations manager
+        definition: Sum of dry tons harvested.
+      output_per_hour:
+        unit: dry tons per machine hour
+        owner: operations manager
+        definition: Dry tons divided by the hours the machine was running. Running hours are scheduled hours minus downtime.
+      downtime_hours:
+        unit: hours
+        owner: maintenance supervisor
+        definition: Sum of minutes the machine was stopped, divided by 60.
+      utilization_pct:
+        unit: percent
+        owner: maintenance supervisor
+        definition: Running hours divided by scheduled hours, times 100. Every machine is scheduled for every hour of both shifts.
+    dimensions: [site, machine_id, shift, production_day]
 
-metrics:
-  production_tons:
-    unit: dry tons
-    owner: operations manager
-    definition: Sum of dry tons harvested.
-  output_per_hour:
-    unit: dry tons per machine hour
-    owner: operations manager
-    definition: Dry tons divided by the hours the machine was running. Running hours are scheduled hours minus downtime.
-  downtime_hours:
-    unit: hours
-    owner: maintenance supervisor
-    definition: Sum of minutes the machine was stopped, divided by 60.
-  utilization_pct:
-    unit: percent
-    owner: maintenance supervisor
-    definition: Running hours divided by scheduled hours, times 100. Every machine is scheduled for every hour of both shifts.
-
-dimensions: [site, machine_id, shift, production_day]
+  dealer_sales:
+    scope: region
+    rules:
+      sale_day: >
+        A sale counts on the day the dealer invoiced the customer. Orders and
+        quotes are not sales.
+      revenue: >
+        Revenue is net revenue: units times list price, minus the discount on
+        the invoice. Gross revenue is units times list price and is only used
+        to calculate the discount rate.
+    metrics:
+      sales_revenue:
+        unit: USD
+        owner: sales director
+        definition: Sum of net revenue.
+      units_sold:
+        unit: units
+        owner: sales director
+        definition: Sum of units invoiced.
+      average_selling_price:
+        unit: USD per unit
+        owner: pricing manager
+        definition: Net revenue divided by units invoiced. Only meaningful within one product line.
+      discount_rate_pct:
+        unit: percent
+        owner: pricing manager
+        definition: Gross revenue minus net revenue, divided by gross revenue, times 100.
+    dimensions: [region, dealer_id, product_line, sale_day]

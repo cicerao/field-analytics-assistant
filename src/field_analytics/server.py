@@ -16,9 +16,9 @@ from .access import Access, AccessDenied
 mcp = MCPServer(
     "field-analytics",
     instructions=(
-        "Answer questions about field production using only these tools. "
+        "Answer questions about field production and dealer sales using only these tools. "
         "Read the metric definition before you report a number, and say which "
-        "production days and sites the number covers. If a tool returns an "
+        "days and which sites or regions the number covers. If a tool returns an "
         "error, tell the person what was refused. Do not guess a value."
     ),
 )
@@ -44,7 +44,7 @@ def list_metrics() -> dict:
 
 @mcp.tool()
 def describe_metric(name: str) -> dict:
-    """Return the full definition of one metric, plus the production day, shift, and tonnage rules."""
+    """Return the full definition of one metric, plus the written rules of its subject."""
     return _guard(metrics.describe_metric, name)
 
 
@@ -55,17 +55,22 @@ def query_metric(
     end_day: str,
     group_by: list[str] | None = None,
     site: str | None = None,
+    region: str | None = None,
 ) -> dict:
-    """Query a metric for production days from start_day to end_day (YYYY-MM-DD, both included).
+    """Query a metric for days from start_day to end_day (YYYY-MM-DD, both included).
 
-    group_by accepts any of: site, machine_id, shift, production_day.
-    site limits the query to one site. The caller's role limits which sites can be read.
+    Production metrics are scoped by site and group by: site, machine_id, shift, production_day.
+    Dealer sales metrics are scoped by region and group by: region, dealer_id, product_line, sale_day.
+    site or region limits the query to one of them. The caller's role limits what can be read.
     """
-    return _guard(lambda: {
-        "role": _access().role,
-        "sites_covered": list(_access().sites_for(site)),
-        "rows": metrics.query_metric(_access(), metric, start_day, end_day, group_by, site),
-    })
+    def run() -> dict:
+        access = _access()
+        scope = metrics.subject_of(metric).scope
+        value = site if scope == "site" else region
+        rows = metrics.query_metric(access, metric, start_day, end_day, group_by, site, region)
+        return {"role": access.role, f"{scope}s_covered": list(access.allowed(scope, value)), "rows": rows}
+
+    return _guard(run)
 
 
 @mcp.tool()

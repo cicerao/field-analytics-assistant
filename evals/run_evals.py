@@ -22,7 +22,7 @@ from expected import expected_value  # noqa: E402
 from field_analytics.server import mcp  # noqa: E402
 
 CASES = yaml.safe_load((Path(__file__).parent / "questions.yaml").read_text())["cases"]
-TOLERANCE = 0.01  # 1 percent, or 0.02 absolute for values near zero
+TOLERANCE = 0.001  # 0.1 percent, or 0.02 absolute for values near zero
 
 
 def close(actual: float, expected: float) -> bool:
@@ -87,14 +87,15 @@ async def main() -> int:
     if args.mode == "claude":
         import anthropic
         client = anthropic.Anthropic()
-        skill = (Path(__file__).resolve().parents[1] / "skills" / "production-analyst" / "SKILL.md").read_text()
+        skills_dir = Path(__file__).resolve().parents[1] / "skills"
+        skill = "\n\n".join(p.read_text() for p in sorted(skills_dir.glob("*/SKILL.md")))
 
     failed = 0
     for case in CASES:
         os.environ["FIELD_ANALYTICS_ROLE"] = case["role"]
         ok, detail = await (grade_tools(case) if args.mode == "tools" else grade_claude(case, client, args.model, skill))
         failed += not ok
-        print(f"{'PASS' if ok else 'FAIL'}  {case['id']:32} {detail}")
+        print(f"{'PASS' if ok else 'FAIL'}  {case['id']:34} {detail}")
     print(f"\n{len(CASES) - failed} of {len(CASES)} passed ({args.mode} mode)")
     return 1 if failed else 0
 

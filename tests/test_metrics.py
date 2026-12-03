@@ -52,4 +52,30 @@ def test_unknown_metric_and_bad_dates_are_rejected():
 
 
 def test_every_metric_in_the_yaml_has_sql_and_the_other_way_round():
-    assert {m["name"] for m in metrics.list_metrics()} == set(metrics._EXPRESSIONS)
+    in_sql = {m for s in metrics.SUBJECTS.values() for m in s.expressions}
+    assert {m["name"] for m in metrics.list_metrics()} == in_sql
+
+
+def test_yaml_and_sql_agree_on_scope_and_dimensions():
+    for name, body in metrics.definitions().items():
+        subject = metrics.SUBJECTS[name]
+        assert body["scope"] == subject.scope
+        assert tuple(body["dimensions"]) == subject.dimensions
+
+
+SALES = Access.for_role("sales_director")
+
+
+@pytest.mark.parametrize("measure", ["sales_revenue", "units_sold", "average_selling_price", "discount_rate_pct"])
+def test_dealer_sales_sql_matches_the_independent_calculation(measure):
+    spec = {"measure": measure, "region": "south", "product_line": "harvester", "start_day": "2026-09-01", "end_day": "2026-09-30"}
+    rows = metrics.query_metric(SALES, measure, spec["start_day"], spec["end_day"], ["product_line"], region="south")
+    got = {r["product_line"]: r["value"] for r in rows}["harvester"]
+    assert got == pytest.approx(expected_value(spec), rel=1e-6, abs=0.01)
+
+
+def test_a_metric_cannot_be_filtered_by_the_other_subjects_scope():
+    with pytest.raises(ValueError):
+        metrics.query_metric(SALES, "sales_revenue", "2026-09-01", "2026-09-30", site="north")
+    with pytest.raises(ValueError):
+        metrics.query_metric(MANAGER, "production_tons", "2026-09-01", "2026-09-30", ["region"])
