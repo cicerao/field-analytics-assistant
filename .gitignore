@@ -6,3 +6,5 @@ out/
 pending_requests/
 spark-warehouse/
 logs/
+quarantine/
+accepted/
