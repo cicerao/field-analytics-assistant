@@ -81,7 +81,7 @@ def query_metric(
 
     out = _guard(run)
     usage.record(
-        "query", _role(), metric=metric, group_by=group_by or [],
+        "query", _role(), metric=metric, start_day=start_day, end_day=end_day, group_by=group_by or [],
         site=site, region=region, ok=out["ok"], error=out.get("error"),
     )
     return out

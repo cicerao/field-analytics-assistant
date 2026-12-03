@@ -203,6 +203,8 @@ def explain_change(
     notes = []
     if additive and days_a != days_b:
         notes.append(f"Period A has {days_a} days and period B has {days_b}. Part of the change is the length of the period.")
+    if additive and any(r.get("share_of_change_pct", 0) > 100 or r.get("share_of_change_pct", 0) < 0 for rows in by_dimension.values() for r in rows):
+        notes.append("Some groups moved against the total, so a share can be above 100 or negative. The shares still add up to 100.")
     if not additive:
         notes.append("This metric is a rate, so the changes by group do not add up to the total change. Read each group on its own.")
     return {
