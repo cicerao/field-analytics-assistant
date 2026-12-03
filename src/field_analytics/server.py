@@ -81,9 +81,28 @@ def query_metric(
 
     out = _guard(run)
     usage.record(
-        "query", _role(), metric=metric, group_by=group_by or [],
+        "query", _role(), metric=metric, start_day=start_day, end_day=end_day, group_by=group_by or [],
         site=site, region=region, ok=out["ok"], error=out.get("error"),
     )
+    return out
+
+
+@mcp.tool()
+def explain_change(
+    metric: str,
+    start_a: str, end_a: str,
+    start_b: str, end_b: str,
+    site: str | None = None,
+    region: str | None = None,
+) -> dict:
+    """Compare a metric between two periods and return the groups that moved it most.
+
+    Period A is the baseline (start_a to end_a) and period B is the period being explained.
+    Use this when someone asks why a number went up or down. Report the movers it returns
+    and read its notes. Do not work out contributions yourself.
+    """
+    out = _guard(lambda: metrics.explain_change(_access(), metric, start_a, end_a, start_b, end_b, site, region))
+    usage.record("explain", _role(), metric=metric, site=site, region=region, ok=out["ok"], error=out.get("error"))
     return out
 
 

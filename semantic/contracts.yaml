@@ -1,0 +1,25 @@
+# The data contract: what each source promised to send.
+# Every file is checked against this before it is accepted. A file that
+# breaks the contract goes to quarantine and never reaches a metric.
+
+sources:
+  machine_hours:
+    owner: operations systems team
+    columns:
+      ts: {type: timestamp}
+      site: {type: text, allowed: [north, river, ridge]}
+      machine_id: {type: text}
+      tons_wet: {type: number, min: 0, max: 60}
+      moisture_pct: {type: number, min: 20, max: 80}
+      downtime_min: {type: integer, min: 0, max: 60}
+
+  dealer_sales:
+    owner: sales operations team
+    columns:
+      sale_date: {type: date}
+      region: {type: text, allowed: [midwest, south, west]}
+      dealer_id: {type: text}
+      product_line: {type: text, allowed: [harvester, forwarder, parts]}
+      units: {type: integer, min: 1, max: 500}
+      list_price: {type: number, min: 1}
+      discount_pct: {type: number, min: 0, max: 40}

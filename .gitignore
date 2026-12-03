@@ -6,3 +6,6 @@ out/
 pending_requests/
 spark-warehouse/
 logs/
+quarantine/
+accepted/
+evals/proposed_cases.yaml

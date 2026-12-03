@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field analytics assistant: a plain language guide</title>
+<style>
+  @page { size: Letter; margin: 0.7in 0.85in; }
+  :root { --ink: #16211c; --soft: #55635c; --green: #1f6b4a; --pale: #eaf3ee; --line: #cfdcd4; --warn: #a2551a; --warnpale: #fbf1e6; }
+  * { box-sizing: border-box; }
+  body { font-family: "DM Sans", "Fira Sans", Arial, sans-serif; color: var(--ink); font-size: 9.8pt; line-height: 1.42; margin: 0; }
+  h1 { font-size: 30pt; line-height: 1.1; margin: 0 0 8pt; letter-spacing: -0.5pt; }
+  h2 { font-size: 16pt; color: var(--green); margin: 0 0 10pt; padding-bottom: 5pt; border-bottom: 2px solid var(--green); }
+  h3 { font-size: 11pt; margin: 9pt 0 3pt; }
+  p { margin: 0 0 8pt; }
+  .box, .qa, .card, .grid, svg, img.shot, pre, tr, li, table { break-inside: avoid; }
+  h2, h3, .cap { break-after: avoid; }
+  section + section { break-before: page; }
+  .lead { font-size: 13pt; color: var(--soft); margin-bottom: 14pt; }
+  .by { color: var(--soft); font-size: 10pt; margin-bottom: 22pt; }
+  .box { background: var(--pale); border-left: 4px solid var(--green); padding: 10pt 14pt; margin: 10pt 0 14pt; border-radius: 0 6px 6px 0; }
+  .box.warn { background: var(--warnpale); border-left-color: var(--warn); }
+  .box p:last-child { margin-bottom: 0; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt 14pt; margin: 8pt 0 12pt; }
+  .card { border: 1px solid var(--line); border-radius: 6px; padding: 9pt 11pt; }
+  .card b { color: var(--green); display: block; margin-bottom: 2pt; }
+  .card p { margin: 0; font-size: 10pt; }
+  .qa { border: 1px solid var(--line); border-radius: 6px; margin: 5pt 0; overflow: hidden; }
+  .qa .q { background: #f4f6f5; padding: 5pt 11pt; font-weight: 600; }
+  .qa .a { padding: 5pt 11pt; }
+  .qa .who { font-size: 8.5pt; color: var(--soft); text-transform: uppercase; letter-spacing: 0.6pt; display: block; font-weight: 600; }
+  table { border-collapse: collapse; width: 100%; font-size: 9.3pt; margin: 4pt 0 8pt; }
+  th { text-align: left; background: var(--pale); padding: 5pt 8pt; border-bottom: 2px solid var(--green); }
+  td { padding: 3.5pt 8pt; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td:first-child { font-weight: 600; white-space: nowrap; }
+  code { font-family: "DejaVu Sans Mono", monospace; font-size: 9.5pt; background: #f1f3f2; padding: 1pt 4pt; border-radius: 3px; }
+  pre { font-family: "DejaVu Sans Mono", monospace; font-size: 8.6pt; background: #16211c; color: #e8f1ec; padding: 6pt 11pt; border-radius: 6px; margin: 4pt 0 6pt; white-space: pre-wrap; }
+  img.shot { width: 46%; display: block; border: 1px solid var(--line); border-radius: 6px; margin: 4pt auto; }
+  .cap { font-size: 9pt; color: var(--soft); margin-bottom: 10pt; }
+  ol, ul { margin: 0 0 8pt; padding-left: 18pt; }
+  li { margin-bottom: 3pt; }
+  svg text { font-family: "DM Sans", "Fira Sans", Arial, sans-serif; }
+  .foot { font-size: 9pt; color: var(--soft); border-top: 1px solid var(--line); padding-top: 6pt; margin-top: 16pt; }
+</style>
+</head>
+<body>
+
+<section>
+  <h1>Field analytics assistant</h1>
+  <p class="lead">A plain language guide to what it is, why it exists, and how to use it. No code required.</p>
+  <p class="by">Cicero Meschke &nbsp;|&nbsp; github.com/cicerao/field-analytics-assistant</p>
+
+  <h2>The one minute version</h2>
+  <p>This is a small product that lets people ask questions about their business in plain English and get a number they can trust.</p>
+  <p>A supervisor types "What was output per hour on the night shift last month?" and gets the answer, a chart, and a short note saying exactly what the number covers and how it is calculated.</p>
+  <div class="box">
+    <p><b>The promise:</b> the assistant gives the same number as the official report, every time, and each person only sees what they are allowed to see.</p>
+  </div>
+  <p>Keeping that promise is most of the work. The rest of this guide explains how it is kept.</p>
+
+  <h2 style="margin-top:20pt">Who it is for</h2>
+  <div class="grid">
+    <div class="card"><b>People who run operations</b><p>Supervisors and managers who need production, downtime, and machine numbers by site and by shift.</p></div>
+    <div class="card"><b>People who run sales</b><p>Sales directors and regional managers who follow revenue, units, prices, and discounts across a dealer network.</p></div>
+    <div class="card"><b>People who own the numbers</b><p>The manager who decides what "production" means. Their definition is written down and the system follows it.</p></div>
+    <div class="card"><b>People who build it</b><p>Engineers who need every change tested against real questions before it reaches anyone.</p></div>
+  </div>
+
+  <div class="box warn">
+    <p><b>About the data.</b> Everything in this project is made up. It describes harvesting machines on three sites and machine sales through nine dealers in three regions. The numbers are invented by a script so the project can be public. The way of working is the one I use on real company data.</p>
+  </div>
+</section>
+
+<section>
+  <h2 style="margin-top:0">The problem it solves</h2>
+  <p>Picture a Monday meeting. The production manager says the plant made 850 tons on Thursday night. The operations manager says 790. Both are reading from a system. Both are right, by their own rule.</p>
+  <p>The night shift starts at 6 in the evening and ends at 6 the next morning. One of them counts the hours after midnight on Thursday, where the shift started. The other counts them on Friday, because that is what the calendar says.</p>
+
+  <svg viewBox="0 0 640 152" width="100%" role="img" aria-label="A night shift crossing midnight">
+    <rect x="20" y="52" width="600" height="34" rx="5" fill="#eaf3ee" stroke="#cfdcd4"/>
+    <rect x="170" y="52" width="300" height="34" rx="5" fill="#1f6b4a"/>
+    <text x="320" y="74" text-anchor="middle" fill="#fff" font-size="13" font-weight="600">Night shift: 6 pm to 6 am</text>
+    <line x1="320" y1="30" x2="320" y2="108" stroke="#a2551a" stroke-width="2" stroke-dasharray="5 4"/>
+    <text x="320" y="22" text-anchor="middle" font-size="12" fill="#a2551a" font-weight="600">midnight</text>
+    <text x="170" y="104" text-anchor="middle" font-size="11" fill="#55635c">6 pm</text>
+    <text x="470" y="104" text-anchor="middle" font-size="11" fill="#55635c">6 am</text>
+    <text x="95" y="74" text-anchor="middle" font-size="12" fill="#55635c">Thursday</text>
+    <text x="545" y="74" text-anchor="middle" font-size="12" fill="#55635c">Friday</text>
+    <text x="245" y="124" text-anchor="middle" font-size="11" fill="#16211c">hours before midnight</text>
+    <text x="395" y="124" text-anchor="middle" font-size="11" fill="#16211c">hours after midnight</text>
+    <text x="320" y="146" text-anchor="middle" font-size="11" fill="#1f6b4a" font-weight="600">The written rule: all of these hours belong to Thursday.</text>
+  </svg>
+
+  <p>Now put an AI assistant on top of that. If it picks one rule on Monday and the other on Tuesday, people stop trusting it within a week. And they are right to.</p>
+  <div class="box">
+    <p><b>So the work starts before any AI.</b> Someone who owns the number writes the rule down once. Every report, every chart, and every answer from the assistant then follows that one rule.</p>
+  </div>
+
+  <h2 style="margin-top:18pt">The five pieces, in everyday terms</h2>
+  <table>
+    <tr><th style="width:27%">Piece</th><th style="width:30%">Think of it as</th><th>What it does</th></tr>
+    <tr><td>Written definitions</td><td>The rulebook</td><td>One definition per number, with the name of the person who owns it. "A production day runs from 6 am to 6 am."</td></tr>
+    <tr><td>Access by role</td><td>The badge at the door</td><td>A supervisor of the north site sees the north site. Asking about another site gets a clear "you cannot see that", never a blank.</td></tr>
+    <tr><td>The tools (MCP server)</td><td>The clerk at the counter</td><td>The only way to get a number. The clerk checks your badge, follows the rulebook, and hands over the result.</td></tr>
+    <tr><td>Claude and its skills</td><td>The interpreter</td><td>Understands the question in plain English, asks the clerk, and explains the answer. It never does the arithmetic itself.</td></tr>
+    <tr><td>The evaluation set</td><td>The answer key</td><td>A list of real questions with known correct answers. It is run before any change goes live.</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>How a question becomes an answer</h2>
+  <svg viewBox="0 0 640 215" width="100%" role="img" aria-label="Flow from a person to the data and back">
+    <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f6b4a"/></marker></defs>
+    <g font-size="12" text-anchor="middle">
+      <rect x="10" y="14" width="120" height="52" rx="8" fill="#fff" stroke="#1f6b4a" stroke-width="1.5"/><text x="70" y="36" font-weight="600">1. A person</text><text x="70" y="53" fill="#55635c" font-size="10.5">asks a question</text>
+      <rect x="170" y="14" width="130" height="52" rx="8" fill="#eaf3ee" stroke="#1f6b4a" stroke-width="1.5"/><text x="235" y="36" font-weight="600">2. Claude</text><text x="235" y="53" fill="#55635c" font-size="10.5">reads the definition</text>
+      <rect x="340" y="14" width="120" height="52" rx="8" fill="#1f6b4a"/><text x="400" y="36" font-weight="600" fill="#fff">3. The tools</text><text x="400" y="53" fill="#dcebe3" font-size="10.5">check the badge</text>
+      <rect x="500" y="14" width="130" height="52" rx="8" fill="#fff" stroke="#1f6b4a" stroke-width="1.5"/><text x="565" y="36" font-weight="600">4. One calculation</text><text x="565" y="53" fill="#55635c" font-size="10.5">by the written rule</text>
+      <text x="270" y="112" font-weight="600" fill="#1f6b4a">5. The answer comes back</text>
+      <text x="270" y="128" fill="#55635c" font-size="10.5">the number, a chart, what it covers, how it is defined</text>
+      <rect x="500" y="150" width="130" height="50" rx="8" fill="#fff" stroke="#cfdcd4"/><text x="565" y="171" font-weight="600">Checked data</text><text x="565" y="188" fill="#55635c" font-size="10.5">only files that passed</text>
+      <rect x="290" y="150" width="190" height="50" rx="8" fill="#fbf1e6" stroke="#a2551a"/><text x="385" y="171" font-weight="600" fill="#a2551a">A note in the usage log</text><text x="385" y="188" fill="#55635c" font-size="10.5">the role and the request only</text>
+    </g>
+    <g stroke="#1f6b4a" stroke-width="1.6" fill="none" marker-end="url(#ar)">
+      <line x1="130" y1="40" x2="168" y2="40"/><line x1="300" y1="40" x2="338" y2="40"/><line x1="460" y1="40" x2="498" y2="40"/>
+      <line x1="565" y1="148" x2="565" y2="68"/>
+      <path d="M520,68 C500,96 470,96 430,96 L110,96 C80,96 70,84 70,68"/>
+      <line x1="400" y1="66" x2="400" y2="148" stroke-dasharray="4 3" stroke="#a2551a"/>
+    </g>
+  </svg>
+  <p class="cap">The assistant is the interpreter in the middle. The number itself comes from one calculation that follows the written rule.</p>
+
+  <h3>What it looks like</h3>
+  <img class="shot" src="screen.png" alt="The screen showing output per hour by site and shift">
+  <p class="cap">The screen. On the left, who is asking. In the middle, the answer with a line saying exactly what it covers. The night shift at the river site is the slow one.</p>
+
+  <div class="box">
+    <p><b>Works with or without AI.</b> With Claude connected, people type a question. Without it, the same screen offers a few menus. Both paths use the same tools, so both give the same number.</p>
+  </div>
+  <h3>Who sees what</h3>
+  <table>
+    <tr><th>Role</th><th>Production</th><th>Dealer sales</th><th>Can request actions</th></tr>
+    <tr><td>Operations manager</td><td>All three sites</td><td>Nothing</td><td>Yes</td></tr>
+    <tr><td>North supervisor</td><td>North site only</td><td>Nothing</td><td>Yes</td></tr>
+    <tr><td>River analyst</td><td>River site only</td><td>Nothing</td><td>No</td></tr>
+    <tr><td>Sales director</td><td>Nothing</td><td>All three regions</td><td>No</td></tr>
+    <tr><td>Midwest sales manager</td><td>Nothing</td><td>Midwest only</td><td>No</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2>What you can ask</h2>
+  <p>These examples use the sample data in the project. The numbers are the ones the tools return.</p>
+
+  <h3>1. How much?</h3>
+  <div class="qa"><div class="q"><span class="who">Operations manager asks</span>What was output per hour on the night shift at the river site in September?</div>
+  <div class="a"><span class="who">The tools return</span><b>5.40 dry tons per machine hour.</b> Covers the river site, production days September 1 to 30. For comparison, the day shift at the same site ran at 7.25.</div></div>
+
+  <h3>2. Why did it change?</h3>
+  <div class="qa"><div class="q"><span class="who">Sales director asks</span>Why was revenue lower in the second half of September?</div>
+  <div class="a"><span class="who">The tools return</span>Net revenue went from $32.27 million to $29.93 million, down 7.3%. <b>The Midwest fell by $4.41 million</b> and harvesters fell by $3.60 million. The South grew by $1.98 million, which covered part of the drop.</div></div>
+  <p>The assistant does not guess at reasons. A tool compares the two periods and lists the groups that moved the number most. The assistant reports that list.</p>
+
+  <h3>3. Am I allowed to see this?</h3>
+  <div class="qa"><div class="q"><span class="who">North site supervisor asks</span>How many tons did the river site produce in the first week?</div>
+  <div class="a"><span class="who">The tools return</span><b>Refused.</b> The role north supervisor cannot read the river site.</div></div>
+  <p>A clear refusal matters. A blank answer would look like "the river site produced nothing", which is worse than saying no.</p>
+
+  <h3>4. Can you do something about it?</h3>
+  <div class="qa"><div class="q"><span class="who">Supervisor asks</span>Book a maintenance window for machine H02 on the night shift of October 2.</div>
+  <div class="a"><span class="who">What happens</span>A request is created and waits. <b>Nothing is scheduled until a person approves it.</b> The assistant says so, and gives the request number.</div></div>
+  <h2 style="margin-top:14pt">What is real and what is a sample</h2>
+  <p>The code runs and is tested on every change. The data is invented. In a company, three things would be different: the role would come from the person's sign in, the data would sit in governed tables instead of files, and a stopped file would open a ticket for the team that owns the source.</p>
+
+</section>
+
+<section>
+  <h2>How it keeps itself healthy</h2>
+  <p>A product like this breaks in two ordinary ways. People start asking things nobody tested. And the systems that send the data change without telling anyone. The project has one loop for each. In both, the system proposes and a person decides.</p>
+
+  <h3>Loop 1. What people keep asking becomes a test</h3>
+  <svg viewBox="0 0 640 96" width="100%" role="img" aria-label="Usage to tests loop">
+    <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f6b4a"/></marker></defs>
+    <g font-size="11.5" text-anchor="middle">
+      <rect x="6" y="22" width="134" height="50" rx="8" fill="#fff" stroke="#1f6b4a"/><text x="73" y="43" font-weight="600">People ask</text><text x="73" y="59" fill="#55635c" font-size="10">every request is noted</text>
+      <rect x="170" y="22" width="134" height="50" rx="8" fill="#eaf3ee" stroke="#1f6b4a"/><text x="237" y="43" font-weight="600">A request repeats</text><text x="237" y="59" fill="#55635c" font-size="10">people depend on it</text>
+      <rect x="334" y="22" width="134" height="50" rx="8" fill="#eaf3ee" stroke="#1f6b4a"/><text x="401" y="43" font-weight="600">A test is proposed</text><text x="401" y="59" fill="#55635c" font-size="10">and checked first</text>
+      <rect x="498" y="22" width="136" height="50" rx="8" fill="#1f6b4a"/><text x="566" y="43" font-weight="600" fill="#fff">A person approves</text><text x="566" y="59" fill="#dcebe3" font-size="10">it joins the answer key</text>
+    </g>
+    <g stroke="#1f6b4a" stroke-width="1.6" marker-end="url(#a2)"><line x1="140" y1="47" x2="168" y2="47"/><line x1="304" y1="47" x2="332" y2="47"/><line x1="468" y1="47" x2="496" y2="47"/></g>
+  </svg>
+  <p>From then on, no change to the product can break that question without someone noticing first. The same log shows what people ask for most, which is the best list of what to build next.</p>
+
+  <h3>Loop 2. A source changes without warning</h3>
+  <p>Each system that sends data has a contract: which columns it sends, what type each one is, and what range of values makes sense. Every file is checked against that contract before it is used.</p>
+  <svg viewBox="0 0 640 96" width="100%" role="img" aria-label="Data contract loop">
+    <g font-size="11.5" text-anchor="middle">
+      <rect x="6" y="22" width="134" height="50" rx="8" fill="#fff" stroke="#1f6b4a"/><text x="73" y="43" font-weight="600">A file arrives</text><text x="73" y="59" fill="#55635c" font-size="10">a column was renamed</text>
+      <rect x="170" y="22" width="134" height="50" rx="8" fill="#fbf1e6" stroke="#a2551a"/><text x="237" y="43" font-weight="600" fill="#a2551a">It stops at the door</text><text x="237" y="59" fill="#55635c" font-size="10">held in quarantine</text>
+      <rect x="334" y="22" width="134" height="50" rx="8" fill="#eaf3ee" stroke="#1f6b4a"/><text x="401" y="43" font-weight="600">A repair is proposed</text><text x="401" y="59" fill="#55635c" font-size="10">and tested first</text>
+      <rect x="498" y="22" width="136" height="50" rx="8" fill="#1f6b4a"/><text x="566" y="43" font-weight="600" fill="#fff">A person approves</text><text x="566" y="59" fill="#dcebe3" font-size="10">and it is remembered</text>
+    </g>
+    <g stroke="#1f6b4a" stroke-width="1.6" marker-end="url(#a2)"><line x1="140" y1="47" x2="168" y2="47"/><line x1="304" y1="47" x2="332" y2="47"/><line x1="468" y1="47" x2="496" y2="47"/></g>
+  </svg>
+  <p>The next file with the same rename loads by itself, because the approved repair was recorded.</p>
+
+  <div class="box warn">
+    <p><b>What it will not repair.</b> If moisture used to arrive as 47 and now arrives as 0.47, the column name is right and the values are wrong. That is a change of unit. No rename explains it, so nothing is proposed. The file waits, and the message names the team that owns the source. Some problems need a phone call, and the system says so.</p>
+  </div>
+
+  <h2 style="margin-top:14pt">Why you can trust the answers</h2>
+  <ol>
+    <li><b>One rule per number.</b> Written once, with an owner, and used everywhere.</li>
+    <li><b>The assistant does not calculate.</b> It asks for the number and explains it.</li>
+    <li><b>Every answer says what it covers.</b> Which days, which sites or regions, which unit.</li>
+    <li><b>Checked twice.</b> A second, separate calculation confirms each test answer. If the two disagree, nothing ships.</li>
+    <li><b>People approve.</b> Actions, repairs, and new tests all wait for a person.</li>
+  </ol>
+</section>
+
+<section>
+  <h2 style="margin-top:0">Try it in five minutes</h2>
+  <p>You need a computer with Python 3.11 or newer. Open a terminal in the project folder.</p>
+  <h3>Step 1. Install</h3>
+<pre>python3 -m venv .venv
+source .venv/bin/activate
+pip install -e ".[dev,app]"</pre>
+  <h3>Step 2. Check that everything works</h3>
+<pre>pytest
+python evals/run_evals.py</pre>
+  <p>The first runs the tests. The second runs the answer key: every line should start with PASS.</p>
+  <h3>Step 3. Open the screen</h3>
+<pre>streamlit run app/app.py</pre>
+  <p>Your browser opens. Change the role on the left and watch what you are allowed to see change with it.</p>
+  <h3>Step 4. Break a file on purpose</h3>
+<pre>python scripts/load_source.py machine_hours data/samples/machine_hours_after_upgrade.csv</pre>
+  <p>The file is stopped, and a repair is proposed with a request number. Approve it with <code>python scripts/approve.py NUMBER approve</code>, then run the first command again. It now loads by itself.</p>
+
+  <h2 style="margin-top:16pt">Words you will see</h2>
+  <table>
+    <tr><td>Metric</td><td>A number the business tracks, such as production tons or net revenue.</td></tr>
+    <tr><td>Dimension</td><td>A way to slice a metric: by site, by shift, by dealer, by product line.</td></tr>
+    <tr><td>Role</td><td>What a person does, which decides what they can see.</td></tr>
+    <tr><td>MCP server</td><td>The standard way to give an AI assistant a fixed set of tools. Here, the clerk at the counter.</td></tr>
+    <tr><td>Skill</td><td>Written instructions that teach Claude how to answer in one subject, and what it must never do.</td></tr>
+    <tr><td>Evaluation set</td><td>Questions with known correct answers, run before every change.</td></tr>
+    <tr><td>Data contract</td><td>What a source system promised to send: columns, types, and sensible ranges.</td></tr>
+    <tr><td>Quarantine</td><td>Where a file waits when it breaks its contract. Nothing there reaches a report.</td></tr>
+    <tr><td>Databricks App</td><td>A way to publish the screen inside a company's Databricks workspace, with its sign in.</td></tr>
+  </table>
+
+  <p class="foot">Written by Cicero Meschke. The project and this guide are at github.com/cicerao/field-analytics-assistant.</p>
+</section>
+
+</body>
+</html>

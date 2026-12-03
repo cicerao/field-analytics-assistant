@@ -1,0 +1,4 @@
+# Column renames a person has approved, per source.
+# When a source changes a column name, the repair is proposed, reviewed,
+# and recorded here. The next file with the same change loads on its own.
+mappings: {}

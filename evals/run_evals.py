@@ -14,8 +14,6 @@ from pathlib import Path
 
 import yaml
 
-os.environ.setdefault("FIELD_ANALYTICS_LOG", "off")  # evaluation runs are not usage
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from expected import expected_value  # noqa: E402
 
@@ -58,6 +56,7 @@ def grade_claude(case: dict, client, model: str) -> tuple[bool, str]:
 
 
 def main() -> int:
+    os.environ["FIELD_ANALYTICS_LOG"] = "off"  # evaluation runs are not usage
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=["tools", "claude"], default="tools")
     parser.add_argument("--model", default=assistant.DEFAULT_MODEL)

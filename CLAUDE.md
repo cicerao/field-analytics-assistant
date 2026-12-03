@@ -15,6 +15,9 @@ A small analytics product: governed metrics over field production and dealer sal
 - Actions create a pending request. Nothing executes without a person.
 - A new subject goes in as a block in `semantic/metrics.yaml`, a `Subject` in `metrics.py`, and a scope on the roles. No second code path.
 - The usage log records the role and the request. Never the person, never the rows.
+- A source column changes in `semantic/contracts.yaml` first. No file reaches a metric without passing its contract.
+- A proposal, from code or from a model, is validated before a person sees it as a recommendation. Model replies are filtered as untrusted input.
+- `explain_change` gets every number from `query_metric`. The model narrates. It does not calculate.
 
 ## Before a change ships
 

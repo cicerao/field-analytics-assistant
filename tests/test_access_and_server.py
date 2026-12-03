@@ -40,9 +40,9 @@ def test_server_says_which_sites_a_number_covers(monkeypatch):
     assert out["ok"] and out["result"]["sites_covered"] == ["north"]
 
 
-def test_server_exposes_the_four_tools():
+def test_server_exposes_the_five_tools():
     names = {t.name for t in asyncio.run(mcp.list_tools())}
-    assert names == {"list_metrics", "describe_metric", "query_metric", "request_maintenance_window"}
+    assert names == {"list_metrics", "describe_metric", "query_metric", "explain_change", "request_maintenance_window"}
 
 
 def test_an_action_only_creates_a_pending_request(tmp_path, monkeypatch):
