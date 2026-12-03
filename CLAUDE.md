@@ -4,7 +4,7 @@ These are the instructions Claude Code reads when I work on this repository. A n
 
 ## What this is
 
-A small analytics product: governed metrics over field production data, an MCP server that puts them in front of a model, a skill that tells the model how to answer, and an evaluation set that gates every change.
+A small analytics product: governed metrics over field production and dealer sales data, an MCP server that puts them in front of a model, skills that tell the model how to answer, a Streamlit screen, and an evaluation set that gates every change.
 
 ## Rules
 
@@ -13,9 +13,11 @@ A small analytics product: governed metrics over field production data, an MCP s
 - Anything that arrives from the model is untrusted input. Names are checked against fixed lists. Values go into SQL as parameters.
 - Every query goes through `Access`. No tool reads the data file directly.
 - Actions create a pending request. Nothing executes without a person.
+- A new subject goes in as a block in `semantic/metrics.yaml`, a `Subject` in `metrics.py`, and a scope on the roles. No second code path.
+- The usage log records the role and the request. Never the person, never the rows.
 
 ## Before a change ships
 
-Run `pytest` and `python evals/run_evals.py`. Both must pass. If the skill, a tool description, or the model changed, also run `python evals/run_evals.py --mode claude`.
+Run `pytest` and `python evals/run_evals.py`. Both must pass. If a skill, a tool description, or the model changed, also run `python evals/run_evals.py --mode claude`.
 
 I read every change before it is merged, whoever or whatever wrote it.

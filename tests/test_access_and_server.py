@@ -57,3 +57,22 @@ def test_a_read_only_role_cannot_request_actions(tmp_path, monkeypatch):
     with pytest.raises(AccessDenied):
         actions.request_maintenance_window(Access.for_role("analyst_river"), "river", "H07", "2026-10-02", "day", "check")
     assert list(tmp_path.iterdir()) == []
+
+
+def test_a_role_without_regions_cannot_read_dealer_sales():
+    with pytest.raises(AccessDenied):
+        metrics.query_metric(Access.for_role("operations_manager"), "sales_revenue", "2026-09-01", "2026-09-30")
+
+
+def test_a_sales_role_cannot_read_production():
+    with pytest.raises(AccessDenied):
+        metrics.query_metric(Access.for_role("sales_director"), "production_tons", "2026-09-01", "2026-09-30")
+
+
+def test_regional_manager_reads_only_their_region(monkeypatch):
+    monkeypatch.setenv("FIELD_ANALYTICS_ROLE", "midwest_sales_manager")
+    out = call("query_metric", {"metric": "sales_revenue", "start_day": "2026-09-01", "end_day": "2026-09-30", "group_by": ["region"]})
+    assert out["ok"] and out["result"]["regions_covered"] == ["midwest"]
+    assert [r["region"] for r in out["result"]["rows"]] == ["midwest"]
+    refused = call("query_metric", {"metric": "sales_revenue", "start_day": "2026-09-01", "end_day": "2026-09-30", "region": "south"})
+    assert refused["ok"] is False

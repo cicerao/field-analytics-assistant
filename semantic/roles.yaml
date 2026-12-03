@@ -1,5 +1,6 @@
-# Which sites each role may see. The server applies this to every query,
-# so the model can only return what the person asking is allowed to read.
+# What each role may read. The server applies this to every query, so the
+# model can only return what the person asking is allowed to see.
+# A role with no sites cannot read production. A role with no regions cannot read dealer sales.
 roles:
   operations_manager:
     sites: [north, river, ridge]
@@ -10,3 +11,7 @@ roles:
   analyst_river:
     sites: [river]
     can_request_actions: false
+  sales_director:
+    regions: [midwest, south, west]
+  midwest_sales_manager:
+    regions: [midwest]

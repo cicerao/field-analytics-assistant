@@ -14,6 +14,7 @@ class AccessDenied(Exception):
 class Access:
     role: str
     sites: tuple[str, ...]
+    regions: tuple[str, ...]
     can_request_actions: bool
 
     @classmethod
@@ -22,12 +23,21 @@ class Access:
         if role not in roles:
             raise AccessDenied(f"unknown role: {role!r}")
         r = roles[role]
-        return cls(role, tuple(r["sites"]), bool(r.get("can_request_actions", False)))
+        return cls(role, tuple(r.get("sites", [])), tuple(r.get("regions", [])), bool(r.get("can_request_actions", False)))
+
+    def allowed(self, scope: str, value: str | None) -> tuple[str, ...]:
+        """Values of a scope ('site' or 'region') this query may read.
+
+        Asking for a value outside the role is refused, not silently emptied.
+        """
+        granted = {"site": self.sites, "region": self.regions}[scope]
+        if not granted:
+            raise AccessDenied(f"role {self.role!r} cannot read data scoped by {scope}")
+        if value is None:
+            return granted
+        if value not in granted:
+            raise AccessDenied(f"role {self.role!r} cannot read {scope} {value!r}")
+        return (value,)
 
     def sites_for(self, site: str | None) -> tuple[str, ...]:
-        """Sites this query may read. Asking for a site outside the role is refused, not silently emptied."""
-        if site is None:
-            return self.sites
-        if site not in self.sites:
-            raise AccessDenied(f"role {self.role!r} cannot read site {site!r}")
-        return (site,)
+        return self.allowed("site", site)
