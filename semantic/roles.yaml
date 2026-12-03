@@ -1,0 +1,12 @@
+# Which sites each role may see. The server applies this to every query,
+# so the model can only return what the person asking is allowed to read.
+roles:
+  operations_manager:
+    sites: [north, river, ridge]
+    can_request_actions: true
+  north_supervisor:
+    sites: [north]
+    can_request_actions: true
+  analyst_river:
+    sites: [river]
+    can_request_actions: false

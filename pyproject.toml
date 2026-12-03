@@ -1,0 +1,25 @@
+[project]
+name = "field-analytics-assistant"
+version = "0.1.0"
+description = "A small AI analytics product: an MCP server, a Claude skill, and an evaluation set over field production data."
+requires-python = ">=3.11"
+dependencies = ["mcp>=2,<3", "duckdb>=1.0", "pyyaml>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+claude = ["anthropic>=0.40"]
+spark = ["pyspark>=3.5"]
+
+[project.scripts]
+field-analytics-mcp = "field_analytics.server:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]

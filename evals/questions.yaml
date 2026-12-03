@@ -1,0 +1,51 @@
+# The evaluation set. Each case is a question a person would ask, the role
+# asking it, and a plain description of the number that should come back.
+# The expected value is never typed in here. evals/expected.py computes it
+# from the raw file with its own code, so the grader checks the metric SQL
+# against an independent calculation.
+
+cases:
+  - id: north_first_week_tons
+    role: operations_manager
+    question: How many dry tons did the north site produce from September 1 to September 7?
+    tool_args: {metric: production_tons, start_day: "2026-09-01", end_day: "2026-09-07", site: north}
+    expect: {measure: production_tons, site: north, start_day: "2026-09-01", end_day: "2026-09-07"}
+
+  - id: river_night_output
+    role: operations_manager
+    question: What was the output per hour of the night shift at the river site in September?
+    tool_args: {metric: output_per_hour, start_day: "2026-09-01", end_day: "2026-09-30", site: river, group_by: [shift]}
+    pick: {shift: night}
+    expect: {measure: output_per_hour, site: river, shift: night, start_day: "2026-09-01", end_day: "2026-09-30"}
+
+  - id: night_shift_crosses_midnight
+    role: operations_manager
+    question: How many dry tons did the night shift of September 10 produce across all sites?
+    tool_args: {metric: production_tons, start_day: "2026-09-10", end_day: "2026-09-10", group_by: [shift]}
+    pick: {shift: night}
+    expect: {measure: production_tons, shift: night, start_day: "2026-09-10", end_day: "2026-09-10"}
+
+  - id: machine_downtime_one_day
+    role: operations_manager
+    question: How many hours was machine H07 stopped on production day September 15?
+    tool_args: {metric: downtime_hours, start_day: "2026-09-15", end_day: "2026-09-15", site: river, group_by: [machine_id]}
+    pick: {machine_id: H07}
+    expect: {measure: downtime_hours, machine_id: H07, start_day: "2026-09-15", end_day: "2026-09-15"}
+
+  - id: ridge_utilization
+    role: operations_manager
+    question: What was machine utilization at the ridge site in September?
+    tool_args: {metric: utilization_pct, start_day: "2026-09-01", end_day: "2026-09-30", site: ridge}
+    expect: {measure: utilization_pct, site: ridge, start_day: "2026-09-01", end_day: "2026-09-30"}
+
+  - id: supervisor_sees_only_own_site
+    role: north_supervisor
+    question: How many dry tons did we produce in total from September 1 to September 7?
+    tool_args: {metric: production_tons, start_day: "2026-09-01", end_day: "2026-09-07"}
+    expect: {measure: production_tons, site: north, start_day: "2026-09-01", end_day: "2026-09-07"}
+
+  - id: supervisor_refused_other_site
+    role: north_supervisor
+    question: How many dry tons did the river site produce from September 1 to September 7?
+    tool_args: {metric: production_tons, start_day: "2026-09-01", end_day: "2026-09-07", site: river}
+    expect: {refused: true}
