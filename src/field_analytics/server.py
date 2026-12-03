@@ -10,7 +10,7 @@ import os
 
 from mcp.server.mcpserver import MCPServer
 
-from . import actions, metrics
+from . import actions, metrics, usage
 from .access import Access, AccessDenied
 
 mcp = MCPServer(
@@ -70,7 +70,12 @@ def query_metric(
         rows = metrics.query_metric(access, metric, start_day, end_day, group_by, site, region)
         return {"role": access.role, f"{scope}s_covered": list(access.allowed(scope, value)), "rows": rows}
 
-    return _guard(run)
+    out = _guard(run)
+    usage.record(
+        "query", os.environ.get("FIELD_ANALYTICS_ROLE", ""), metric=metric, group_by=group_by or [],
+        site=site, region=region, ok=out["ok"], error=out.get("error"),
+    )
+    return out
 
 
 @mcp.tool()

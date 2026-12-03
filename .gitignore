@@ -5,3 +5,4 @@ __pycache__/
 out/
 pending_requests/
 spark-warehouse/
+logs/
