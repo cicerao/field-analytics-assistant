@@ -59,4 +59,4 @@ def test_skills_and_tool_schemas_are_what_the_model_receives():
     assistant.ask("hi", "sales_director", client)
     sent = client.sent[0]
     assert "Dealer sales analyst" in sent["system"] and "Production analyst" in sent["system"]
-    assert {t["name"] for t in sent["tools"]} == {"list_metrics", "describe_metric", "query_metric", "request_maintenance_window"}
+    assert {t["name"] for t in sent["tools"]} == {"list_metrics", "describe_metric", "query_metric", "explain_change", "request_maintenance_window"}

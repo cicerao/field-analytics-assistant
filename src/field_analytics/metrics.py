@@ -155,3 +155,64 @@ def query_metric(
         if s.day in r:
             r[s.day] = r[s.day].isoformat()
     return rows
+
+
+# Metrics that are sums. Their change between two periods splits cleanly across groups.
+# Rates and averages do not: a site can improve on every shift and still drop overall.
+ADDITIVE = {"production_tons", "downtime_hours", "sales_revenue", "units_sold"}
+
+
+def explain_change(
+    access: Access,
+    metric: str,
+    start_a: str, end_a: str,
+    start_b: str, end_b: str,
+    site: str | None = None,
+    region: str | None = None,
+    top: int = 3,
+) -> dict:
+    """Compare a metric between period A and period B and show where the change came from.
+
+    Every number comes from query_metric, so the access rules and definitions
+    are the same ones every other answer uses. The model narrates this result.
+    It does not compute it.
+    """
+    s = subject_of(metric)
+
+    def value(start, end, group_by=None):
+        return query_metric(access, metric, start, end, group_by, site, region)
+
+    a, b = value(start_a, end_a)[0]["value"] or 0.0, value(start_b, end_b)[0]["value"] or 0.0
+    change = round(b - a, 2)
+    additive = metric in ADDITIVE
+    by_dimension = {}
+    for dim in (d for d in s.dimensions if d != s.day):
+        in_a = {r[dim]: r["value"] or 0.0 for r in value(start_a, end_a, [dim])}
+        in_b = {r[dim]: r["value"] or 0.0 for r in value(start_b, end_b, [dim])}
+        rows = []
+        for key in sorted(set(in_a) | set(in_b)):
+            delta = round(in_b.get(key, 0.0) - in_a.get(key, 0.0), 2)
+            row = {dim: key, "period_a": in_a.get(key, 0.0), "period_b": in_b.get(key, 0.0), "change": delta}
+            if additive and change:
+                row["share_of_change_pct"] = round(100 * delta / change, 1)
+            rows.append(row)
+        by_dimension[dim] = sorted(rows, key=lambda r: -abs(r["change"]))[:top]
+
+    days_a = (date.fromisoformat(end_a) - date.fromisoformat(start_a)).days + 1
+    days_b = (date.fromisoformat(end_b) - date.fromisoformat(start_b)).days + 1
+    notes = []
+    if additive and days_a != days_b:
+        notes.append(f"Period A has {days_a} days and period B has {days_b}. Part of the change is the length of the period.")
+    if not additive:
+        notes.append("This metric is a rate, so the changes by group do not add up to the total change. Read each group on its own.")
+    return {
+        "metric": metric,
+        "unit": definitions()[s.name]["metrics"][metric]["unit"],
+        "period_a": {"start": start_a, "end": end_a, "value": a},
+        "period_b": {"start": start_b, "end": end_b, "value": b},
+        "change": change,
+        "change_pct": round(100 * change / a, 1) if a else None,
+        "additive": additive,
+        "biggest_movers": by_dimension,
+        "notes": notes,
+    }
