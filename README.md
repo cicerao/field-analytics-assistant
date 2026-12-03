@@ -1,8 +1,10 @@
 # Field analytics assistant
 
-A small, working example of how I build AI analytics: governed metrics, an MCP server that puts them in front of Claude, a skill that tells Claude how to answer, and an evaluation set that has to pass before any change ships.
+A small, working example of how I build AI analytics: governed metrics, an MCP server that puts them in front of Claude, skills that tell Claude how to answer, a screen people can use, and an evaluation set that has to pass before any change ships.
 
-The data is synthetic. My production work lives in private company repositories, so I wrote this sample to show the same way of working on numbers I can publish. The setting is one I know well: harvesting machines running two shifts across three sites.
+![The screen: output per hour by site and shift, with what the number covers](docs/screen.png)
+
+The data is synthetic. My production work lives in private company repositories, so I wrote this sample to show the same way of working on numbers I can publish. It covers two subjects I know well: harvesting machines running two shifts across three sites, and machine sales through a dealer channel in three regions.
 
 ## The problem it solves
 
@@ -19,13 +21,16 @@ So this project starts with the definition and works outward:
 
 | Path | What it does |
 |---|---|
-| `semantic/metrics.yaml` | Metric definitions and the rules for production day, shift, and dry tons |
-| `semantic/roles.yaml` | Which sites each role may read, and who may request actions |
+| `semantic/metrics.yaml` | Metric definitions and written rules for two subjects: production (by site) and dealer sales (by region) |
+| `semantic/roles.yaml` | Which sites and regions each role may read, and who may request actions |
 | `src/field_analytics/metrics.py` | The metric SQL (DuckDB), with every model supplied argument validated |
 | `src/field_analytics/access.py` | Access by role, applied to every query |
 | `src/field_analytics/server.py` | The MCP server: four tools over stdio |
 | `src/field_analytics/actions.py` | Actions create a pending request. A person approves it |
-| `skills/production-analyst/SKILL.md` | The Agent Skill: how Claude should answer, and what it must never do |
+| `src/field_analytics/assistant.py` | The tool loop that asks Claude, shared by the app and the evaluation set |
+| `src/field_analytics/usage.py` | The usage log: what people ask for and what gets refused |
+| `app/app.py`, `app.yaml` | The Streamlit screen, ready to deploy as a Databricks App |
+| `skills/` | Two Agent Skills: how Claude should answer on production and on dealer sales, and what it must never do |
 | `evals/` | The evaluation set, the independent expected values, and the grader |
 | `databricks/build_gold_production.py` | The same rules in PySpark, writing a Delta table on Databricks |
 | `tests/` | Unit tests, access tests, and a parity test between PySpark and the metric layer |
@@ -37,9 +42,32 @@ So this project starts with the definition and works outward:
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
-pytest                        # 20 tests (the Spark parity test is skipped without PySpark)
-python evals/run_evals.py     # the evaluation set, graded against the tools
+pytest                        # 40 tests (the Spark parity test is skipped without PySpark)
+python evals/run_evals.py     # 12 evaluation cases, graded against the tools
 ```
+
+### The screen
+
+```bash
+pip install -e ".[dev,app]"
+streamlit run app/app.py
+```
+
+Pick a role in the sidebar. Without an API key the screen runs with no model: a few selectors call the same tools Claude would, and every result shows what the number covers and how the metric is defined. Set `ANTHROPIC_API_KEY` and the selectors give way to a question box.
+
+To run it as a Databricks App, create an app in your workspace from this repository. `app.yaml` starts the screen and `requirements.txt` lists what Databricks needs to install. To turn on the question box there, add the API key as a secret resource on the app and uncomment the two lines in `app.yaml`.
+
+### What people ask
+
+Every query is logged with the role, the metric, the grouping, and whether it was refused. The person and the rows are never logged.
+
+```bash
+python scripts/top_questions.py
+```
+
+The same summary is the second tab of the screen. I read it as a backlog: the view people request most is the next dashboard worth building, and a refusal that keeps repeating is either missing access or a question nobody has defined yet.
+
+### Claude through MCP
 
 To ask questions in plain language, connect the server to Claude Desktop or Claude Code:
 
@@ -59,7 +87,7 @@ Then try "What was output per hour by shift in September?" As `north_supervisor`
 To grade Claude's own answers instead of the tools:
 
 ```bash
-pip install -e ".[claude]"
+pip install -e ".[app]"
 export ANTHROPIC_API_KEY=...
 python evals/run_evals.py --mode claude
 ```
@@ -75,7 +103,9 @@ On Databricks, import the same file as a notebook. It writes `main.field.gold_pr
 
 ## Decisions I would defend in a review
 
-**The model never picks its own role.** The role is set by whoever launches the server for a person. Every tool call is checked against it, and a request for another site is refused out loud, not returned empty. An empty answer looks like "no production", which is worse than a refusal.
+**The model never picks its own role.** The role is set by whoever starts the server or the session for a person. Every tool call is checked against it, and a request for another site or region is refused out loud, not returned empty. An empty answer looks like "no production", which is worse than a refusal.
+
+**A new subject is a definition, a query, and an access scope.** Dealer sales went in as a block in `metrics.yaml`, one base query, and a `regions` list on the roles. The server, the skills, the screen, and the grader did not need a second code path.
 
 **Model input is untrusted input.** Metric and dimension names are checked against a fixed list before any SQL exists. Dates and sites are bound as parameters. There is a test that sends `site; drop table x` as a dimension.
 
@@ -89,10 +119,9 @@ On Databricks, import the same file as a notebook. It writes `main.field.gold_pr
 
 This is a sample, so a few things are simpler than what I run at work:
 
-- The role would come from the company's identity provider, not an environment variable.
+- The role would come from the signed in user, which Databricks Apps passes to the app, not from a selector or an environment variable.
 - The metric layer would read the Delta gold table through a SQL warehouse, not a CSV through DuckDB.
-- Questions people ask would be logged and reviewed. What gets asked often tells you which screen or dashboard to build next.
-- The evaluation set would grow from those real questions.
+- The usage log would be a Delta table, and the evaluation set would grow from the questions in it.
 
 ## How this was built
 

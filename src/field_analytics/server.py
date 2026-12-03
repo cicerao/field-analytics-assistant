@@ -1,12 +1,14 @@
 """MCP server that puts the governed metrics in front of a model.
 
-The role comes from the FIELD_ANALYTICS_ROLE environment variable, set by
-whoever launches the server for a given person. The model never chooses its
-own role, and every tool call is checked against it.
+The role is set by whoever starts the server or the session for a given
+person: the FIELD_ANALYTICS_ROLE environment variable for a stdio server,
+or current_role for an in-process caller such as the app. The model never
+chooses its own role, and every tool call is checked against it.
 
 Run it with:  FIELD_ANALYTICS_ROLE=north_supervisor field-analytics-mcp
 """
 import os
+from contextvars import ContextVar
 
 from mcp.server.mcpserver import MCPServer
 
@@ -24,8 +26,15 @@ mcp = MCPServer(
 )
 
 
+current_role: ContextVar[str | None] = ContextVar("current_role", default=None)
+
+
+def _role() -> str:
+    return current_role.get() or os.environ.get("FIELD_ANALYTICS_ROLE", "")
+
+
 def _access() -> Access:
-    return Access.for_role(os.environ.get("FIELD_ANALYTICS_ROLE", ""))
+    return Access.for_role(_role())
 
 
 def _guard(fn, *args, **kwargs) -> dict:
@@ -72,7 +81,7 @@ def query_metric(
 
     out = _guard(run)
     usage.record(
-        "query", os.environ.get("FIELD_ANALYTICS_ROLE", ""), metric=metric, group_by=group_by or [],
+        "query", _role(), metric=metric, group_by=group_by or [],
         site=site, region=region, ok=out["ok"], error=out.get("error"),
     )
     return out

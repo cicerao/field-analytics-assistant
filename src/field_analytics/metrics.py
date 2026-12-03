@@ -109,8 +109,10 @@ def list_metrics() -> list[dict]:
 def describe_metric(name: str) -> dict:
     s = subject_of(name)
     body = definitions()[s.name]
+    first, last = duckdb.connect().execute(f"select min({s.day}), max({s.day}) from ({s.base})", [str(s.file)]).fetchone()
     return {"name": name, "subject": s.name, **body["metrics"][name],
-            "rules": body["rules"], "dimensions": body["dimensions"], "scope": body["scope"]}
+            "rules": body["rules"], "dimensions": body["dimensions"], "scope": body["scope"],
+            "days_available": {"from": first.isoformat(), "to": last.isoformat()}}
 
 
 def query_metric(

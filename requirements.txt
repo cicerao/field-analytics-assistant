@@ -1,0 +1,6 @@
+# Used by Databricks Apps, which installs with pip and already ships Streamlit and pandas.
+# For local work use:  pip install -e ".[dev,app]"
+mcp>=2,<3
+duckdb>=1.0
+pyyaml>=6
+anthropic>=0.40

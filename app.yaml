@@ -1,0 +1,9 @@
+# Databricks Apps reads this file to start the app.
+command: ["streamlit", "run", "app/app.py"]
+env:
+  - name: STREAMLIT_GATHER_USAGE_STATS
+    value: "false"
+  # To let people ask in plain language, add a secret resource to the app in
+  # the Databricks UI with the key "anthropic-api-key", then uncomment:
+  # - name: ANTHROPIC_API_KEY
+  #   valueFrom: anthropic-api-key
