@@ -18,7 +18,7 @@ from .access import Access, AccessDenied
 mcp = MCPServer(
     "field-analytics",
     instructions=(
-        "Answer questions about field production and dealer sales using only these tools. "
+        "Answer questions about field production, machine telemetry, and dealer sales using only these tools. "
         "Read the metric definition before you report a number, and say which "
         "days and which sites or regions the number covers. If a tool returns an "
         "error, tell the person what was refused. Do not guess a value."
@@ -69,6 +69,8 @@ def query_metric(
     """Query a metric for days from start_day to end_day (YYYY-MM-DD, both included).
 
     Production metrics are scoped by site and group by: site, machine_id, shift, production_day.
+    Fleet hours metrics (engine on hours, utilization) are scoped by site and group by the same four.
+    Fleet alert metrics are scoped by site and group by: site, machine_id, severity, production_day.
     Dealer sales metrics are scoped by region and group by: region, dealer_id, product_line, sale_day.
     site or region limits the query to one of them. The caller's role limits what can be read.
     """

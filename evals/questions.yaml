@@ -81,3 +81,36 @@ cases:
     question: What was net sales revenue in September?
     tool_args: {metric: sales_revenue, start_day: "2026-09-01", end_day: "2026-09-30"}
     expect: {refused: true}
+
+  - id: river_night_engine_utilization
+    role: operations_manager
+    question: What was engine utilization on the night shift at the river site in September?
+    tool_args: {metric: engine_utilization_pct, start_day: "2026-09-01", end_day: "2026-09-30", site: river, group_by: [shift]}
+    pick: {shift: night}
+    expect: {measure: engine_utilization_pct, site: river, shift: night, start_day: "2026-09-01", end_day: "2026-09-30"}
+
+  - id: engine_hours_one_night_shift
+    role: operations_manager
+    question: How many hours was the engine of machine H03 on during the night shift of September 10?
+    tool_args: {metric: engine_on_hours, start_day: "2026-09-10", end_day: "2026-09-10", site: north, group_by: [machine_id, shift]}
+    pick: {machine_id: H03, shift: night}
+    expect: {measure: engine_on_hours, machine_id: H03, shift: night, start_day: "2026-09-10", end_day: "2026-09-10"}
+
+  - id: machine_alerts_september
+    role: operations_manager
+    question: How many alerts did machine H07 raise in September?
+    tool_args: {metric: alerts, start_day: "2026-09-01", end_day: "2026-09-30", site: river, group_by: [machine_id]}
+    pick: {machine_id: H07}
+    expect: {measure: alerts, machine_id: H07, start_day: "2026-09-01", end_day: "2026-09-30"}
+
+  - id: supervisor_high_alerts_own_site
+    role: north_supervisor
+    question: How many high severity alerts did we have in the second week of September?
+    tool_args: {metric: high_severity_alerts, start_day: "2026-09-08", end_day: "2026-09-14"}
+    expect: {measure: high_severity_alerts, site: north, start_day: "2026-09-08", end_day: "2026-09-14"}
+
+  - id: supervisor_refused_other_site_fleet
+    role: north_supervisor
+    question: What was engine utilization at the ridge site in September?
+    tool_args: {metric: engine_utilization_pct, start_day: "2026-09-01", end_day: "2026-09-30", site: ridge}
+    expect: {refused: true}

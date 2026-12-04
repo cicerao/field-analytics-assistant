@@ -4,7 +4,7 @@ These are the instructions Claude Code reads when I work on this repository. A n
 
 ## What this is
 
-A small analytics product: governed metrics over field production and dealer sales data, an MCP server that puts them in front of a model, skills that tell the model how to answer, a Streamlit screen, and an evaluation set that gates every change.
+A small analytics product: governed metrics over field production, machine telemetry, and dealer sales data, an MCP server that puts them in front of a model, skills that tell the model how to answer, a Streamlit screen, and an evaluation set that gates every change.
 
 ## Rules
 
@@ -17,6 +17,8 @@ A small analytics product: governed metrics over field production and dealer sal
 - The usage log records the role and the request. Never the person, never the rows.
 - A source column changes in `semantic/contracts.yaml` first. No file reaches a metric without passing its contract.
 - A proposal, from code or from a model, is validated before a person sees it as a recommendation. Model replies are filtered as untrusted input.
+- Only `deere.py` knows the shape of an Operations Center response. Everything after it reads the two fleet tables.
+- The files in `data/deere/responses` are synthetic. Never commit a response from a real organization.
 - `explain_change` gets every number from `query_metric`. The model narrates. It does not calculate.
 
 ## Before a change ships

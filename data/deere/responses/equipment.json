@@ -1,0 +1,269 @@
+{
+ "links": [],
+ "values": [
+  {
+   "name": "H01",
+   "serialNumber": "SYNTHETIC900100",
+   "make": {
+    "name": "JOHN DEERE"
+   },
+   "type": {
+    "name": "Harvester"
+   },
+   "model": {
+    "name": "Synthetic H"
+   },
+   "organization": [
+    {
+     "@type": "Resource",
+     "id": 1234
+    }
+   ],
+   "telematicsCapable": true,
+   "archived": false,
+   "principalId": 900100
+  },
+  {
+   "name": "H02",
+   "serialNumber": "SYNTHETIC900101",
+   "make": {
+    "name": "JOHN DEERE"
+   },
+   "type": {
+    "name": "Harvester"
+   },
+   "model": {
+    "name": "Synthetic H"
+   },
+   "organization": [
+    {
+     "@type": "Resource",
+     "id": 1234
+    }
+   ],
+   "telematicsCapable": true,
+   "archived": false,
+   "principalId": 900101
+  },
+  {
+   "name": "H03",
+   "serialNumber": "SYNTHETIC900102",
+   "make": {
+    "name": "JOHN DEERE"
+   },
+   "type": {
+    "name": "Harvester"
+   },
+   "model": {
+    "name": "Synthetic H"
+   },
+   "organization": [
+    {
+     "@type": "Resource",
+     "id": 1234
+    }
+   ],
+   "telematicsCapable": true,
+   "archived": false,
+   "principalId": 900102
+  },
+  {
+   "name": "H04",
+   "serialNumber": "SYNTHETIC900103",
+   "make": {
+    "name": "JOHN DEERE"
+   },
+   "type": {
+    "name": "Harvester"
+   },
+   "model": {
+    "name": "Synthetic H"
+   },
+   "organization": [
+    {
+     "@type": "Resource",
+     "id": 1234
+    }
+   ],
+   "telematicsCapable": true,
+   "archived": false,
+   "principalId": 900103
+  },
+  {
+   "name": "H05",
+   "serialNumber": "SYNTHETIC900104",
+   "make": {
+    "name": "JOHN DEERE"
+   },
+   "type": {
+    "name": "Harvester"
+   },
+   "model": {
+    "name": "Synthetic H"
+   },
+   "organization": [
+    {
+     "@type": "Resource",
+     "id": 1234
+    }
+   ],
+   "telematicsCapable": true,
+   "archived": false,
+   "principalId": 900104
+  },
+  {
+   "name": "H06",
+   "serialNumber": "SYNTHETIC900105",
+   "make": {
+    "name": "JOHN DEERE"
+   },
+   "type": {
+    "name": "Harvester"
+   },
+   "model": {
+    "name": "Synthetic H"
+   },
+   "organization": [
+    {
+     "@type": "Resource",
+     "id": 1234
+    }
+   ],
+   "telematicsCapable": true,
+   "archived": false,
+   "principalId": 900105
+  },
+  {
+   "name": "H07",
+   "serialNumber": "SYNTHETIC900106",
+   "make": {
+    "name": "JOHN DEERE"
+   },
+   "type": {
+    "name": "Harvester"
+   },
+   "model": {
+    "name": "Synthetic H"
+   },
+   "organization": [
+    {
+     "@type": "Resource",
+     "id": 1234
+    }
+   ],
+   "telematicsCapable": true,
+   "archived": false,
+   "principalId": 900106
+  },
+  {
+   "name": "H08",
+   "serialNumber": "SYNTHETIC900107",
+   "make": {
+    "name": "JOHN DEERE"
+   },
+   "type": {
+    "name": "Harvester"
+   },
+   "model": {
+    "name": "Synthetic H"
+   },
+   "organization": [
+    {
+     "@type": "Resource",
+     "id": 1234
+    }
+   ],
+   "telematicsCapable": true,
+   "archived": false,
+   "principalId": 900107
+  },
+  {
+   "name": "H09",
+   "serialNumber": "SYNTHETIC900108",
+   "make": {
+    "name": "JOHN DEERE"
+   },
+   "type": {
+    "name": "Harvester"
+   },
+   "model": {
+    "name": "Synthetic H"
+   },
+   "organization": [
+    {
+     "@type": "Resource",
+     "id": 1234
+    }
+   ],
+   "telematicsCapable": true,
+   "archived": false,
+   "principalId": 900108
+  },
+  {
+   "name": "H10",
+   "serialNumber": "SYNTHETIC900109",
+   "make": {
+    "name": "JOHN DEERE"
+   },
+   "type": {
+    "name": "Harvester"
+   },
+   "model": {
+    "name": "Synthetic H"
+   },
+   "organization": [
+    {
+     "@type": "Resource",
+     "id": 1234
+    }
+   ],
+   "telematicsCapable": true,
+   "archived": false,
+   "principalId": 900109
+  },
+  {
+   "name": "H11",
+   "serialNumber": "SYNTHETIC900110",
+   "make": {
+    "name": "JOHN DEERE"
+   },
+   "type": {
+    "name": "Harvester"
+   },
+   "model": {
+    "name": "Synthetic H"
+   },
+   "organization": [
+    {
+     "@type": "Resource",
+     "id": 1234
+    }
+   ],
+   "telematicsCapable": true,
+   "archived": false,
+   "principalId": 900110
+  },
+  {
+   "name": "H12",
+   "serialNumber": "SYNTHETIC900111",
+   "make": {
+    "name": "JOHN DEERE"
+   },
+   "type": {
+    "name": "Harvester"
+   },
+   "model": {
+    "name": "Synthetic H"
+   },
+   "organization": [
+    {
+     "@type": "Resource",
+     "id": 1234
+    }
+   ],
+   "telematicsCapable": true,
+   "archived": false,
+   "principalId": 900111
+  }
+ ]
+}

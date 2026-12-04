@@ -1,7 +1,7 @@
 [project]
 name = "field-analytics-assistant"
 version = "0.1.0"
-description = "A small AI analytics product: an MCP server, a Claude skill, and an evaluation set over field production data."
+description = "A small AI analytics product: an MCP server, a Claude skill, and an evaluation set over field production, machine telemetry, and dealer sales data."
 requires-python = ">=3.11"
 dependencies = ["mcp>=2,<3", "duckdb>=1.0", "pyyaml>=6"]
 
