@@ -59,14 +59,14 @@
 
   <h2 style="margin-top:20pt">Who it is for</h2>
   <div class="grid">
-    <div class="card"><b>People who run operations</b><p>Supervisors and managers who need production, downtime, and machine numbers by site and by shift.</p></div>
+    <div class="card"><b>People who run operations</b><p>Supervisors, managers, and maintenance people who need production, downtime, and machine numbers by site and by shift.</p></div>
     <div class="card"><b>People who run sales</b><p>Sales directors and regional managers who follow revenue, units, prices, and discounts across a dealer network.</p></div>
     <div class="card"><b>People who own the numbers</b><p>The manager who decides what "production" means. Their definition is written down and the system follows it.</p></div>
     <div class="card"><b>People who build it</b><p>Engineers who need every change tested against real questions before it reaches anyone.</p></div>
   </div>
 
   <div class="box warn">
-    <p><b>About the data.</b> Everything in this project is made up. It describes harvesting machines on three sites and machine sales through nine dealers in three regions. The numbers are invented by a script so the project can be public. The way of working is the one I use on real company data.</p>
+    <p><b>About the data.</b> Everything in this project is made up. It describes harvesting machines on three sites, the signals those machines send, and machine sales through nine dealers in three regions. The numbers are invented by a script so the project can be public. The way of working is the one I use on real company data.</p>
   </div>
 </section>
 
@@ -170,6 +170,31 @@
   <div class="a"><span class="who">What happens</span>A request is created and waits. <b>Nothing is scheduled until a person approves it.</b> The assistant says so, and gives the request number.</div></div>
   <h2 style="margin-top:14pt">What is real and what is a sample</h2>
   <p>The code runs and is tested on every change. The data is invented. In a company, three things would be different: the role would come from the person's sign in, the data would sit in governed tables instead of files, and a stopped file would open a ticket for the team that owns the source.</p>
+
+</section>
+
+<section>
+  <h2 style="margin-top:0">When the machines report on their own</h2>
+  <p>Production numbers come from people and systems on site. Modern machines also report by themselves. A John Deere machine with a telematics terminal sends its engine state and its alerts to a service called Operations Center, and software can read them from there.</p>
+  <p>This project reads that kind of data too. The sample uses invented machine reports, written in the same format the service uses. No customer's machines were read. A customer's machine data belongs to the customer.</p>
+
+  <img class="shot" style="width:36%" src="control_room.png" alt="The control room screen with one row per machine">
+  <p class="cap">The control room. One row per machine for one production day. Machines that need a look come first.</p>
+
+  <h3>The machine speaks one language. The supervisor speaks another.</h3>
+  <p>The machine says "engine on from 11:00 to 14:35, universal time". The supervisor asks "how much of the night shift did H07 work?" Four written rules sit between the two, and a fifth line says how they are checked.</p>
+  <table>
+    <tr><th>Rule</th><th>In everyday terms</th></tr>
+    <tr><td>Local time</td><td>The service reports in universal time. Everything is converted to the clock on the wall at the site before anything else happens.</td></tr>
+    <tr><td>Shifts</td><td>An engine can start on the day shift and stop on the night shift. That stretch is cut at 6 am and 6 pm, so each part counts in the shift where it happened.</td></tr>
+    <tr><td>Silence</td><td>When the terminal is switched off, nothing is recorded. Silence is treated as "we do not know", never as "the machine was stopped".</td></tr>
+    <tr><td>Sites</td><td>The service does not know which site a machine works at. Operations keeps that list. A machine that is not on the list is reported and left out.</td></tr>
+    <tr><td>Checked twice</td><td>The answer key recounts these numbers from the raw machine reports, minute by minute. A wrong time conversion or a wrong cut would block the change.</td></tr>
+  </table>
+
+  <div class="qa"><div class="q"><span class="who">Maintenance supervisor asks</span>How much of the night shift were the engines running at the river site in September?</div>
+  <div class="a"><span class="who">The tools return</span><b>73.64 percent of reported hours.</b> Covers the river site, production days September 1 to 30. The day shift at the same site ran at 89.09.</div></div>
+  <p>That is the same site and the same shift that showed the low output per hour earlier in this guide. Two sources that never talked to each other tell the same story, because both follow the same rule for the production day.</p>
 
 </section>
 
