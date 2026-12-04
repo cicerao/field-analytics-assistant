@@ -21,6 +21,22 @@ So this project starts with the definition and works outward:
 3. The MCP server serves both the number and the definition, so the model reads the rule before it reports.
 4. `evals/expected.py` recomputes every expected value from the raw file with separate code. If the two disagree, the build fails.
 
+## What the business gets
+
+Each piece is here because of something a person in the business feels.
+
+A supervisor gets an answer in the time it takes to ask, with the rule behind the number shown next to it, and without waiting for an analyst.
+
+The screen, the assistant, and the Spark build all read one definition, so a meeting starts from one total.
+
+When the answer calls for action, the person asks for it on the same screen. A maintenance window becomes a pending request, and a person approves it.
+
+The usage log shows what people ask most, so the next thing to build is chosen by use.
+
+A source file that changes without warning stops at the door. Nobody presents a number built on a column that quietly changed its meaning.
+
+The data here is synthetic, so this repository has no results of its own to report. The gains I have measured in real use are in my [Unity Catalog field guide](https://github.com/cicerao/unity-catalog-field-guide/blob/main/guide/03-genai.md).
+
 ## How the pieces fit
 
 ```mermaid
