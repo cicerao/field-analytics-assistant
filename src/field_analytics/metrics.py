@@ -14,7 +14,7 @@ import duckdb
 import yaml
 
 from .access import Access
-from .config import DATA_FILE, METRICS_FILE, SALES_FILE
+from .config import DATA_FILE, FLEET_ALERTS_FILE, FLEET_HOURS_FILE, METRICS_FILE, SALES_FILE
 
 
 @dataclass(frozen=True)
@@ -58,6 +58,33 @@ _DEALER_SALES = """
         'units': 'integer', 'list_price': 'double', 'discount_pct': 'double'})
 """
 
+# One row per piece of an engine interval. deere.py already cut the intervals at
+# 06:00 and 18:00 local time, so start_ts alone decides the day and the shift.
+_FLEET_HOURS = """
+    select
+        site,
+        machine_id,
+        cast(start_ts - interval 6 hour as date)                                      as production_day,
+        case when hour(start_ts) >= 6 and hour(start_ts) < 18 then 'day' else 'night' end as shift,
+        epoch(end_ts - start_ts) / 3600.0                                             as reported_hours,
+        case when engine_state = 1 then epoch(end_ts - start_ts) / 3600.0 else 0 end  as on_hours
+    from read_csv(?, header = true, columns = {
+        'start_ts': 'timestamp', 'end_ts': 'timestamp', 'site': 'varchar', 'machine_id': 'varchar',
+        'principal_id': 'bigint', 'engine_state': 'integer'})
+"""
+
+# One row per alert a machine raised.
+_FLEET_ALERTS = """
+    select
+        site,
+        machine_id,
+        severity,
+        cast(ts - interval 6 hour as date) as production_day
+    from read_csv(?, header = true, columns = {
+        'alert_id': 'varchar', 'ts': 'timestamp', 'site': 'varchar', 'machine_id': 'varchar', 'principal_id': 'bigint',
+        'severity': 'varchar', 'color': 'varchar', 'code': 'varchar', 'description': 'varchar', 'occurrences': 'integer'})
+"""
+
 SUBJECTS = {
     s.name: s
     for s in (
@@ -79,6 +106,23 @@ SUBJECTS = {
                 "units_sold": "sum(units)",
                 "average_selling_price": "sum(net_revenue) / nullif(sum(units), 0)",
                 "discount_rate_pct": "100.0 * (sum(gross_revenue) - sum(net_revenue)) / nullif(sum(gross_revenue), 0)",
+            },
+        ),
+        Subject(
+            "fleet_hours", FLEET_HOURS_FILE, "site", "production_day",
+            ("site", "machine_id", "shift", "production_day"), _FLEET_HOURS,
+            {
+                "engine_on_hours": "sum(on_hours)",
+                "reported_hours": "sum(reported_hours)",
+                "engine_utilization_pct": "100.0 * sum(on_hours) / nullif(sum(reported_hours), 0)",
+            },
+        ),
+        Subject(
+            "fleet_alerts", FLEET_ALERTS_FILE, "site", "production_day",
+            ("site", "machine_id", "severity", "production_day"), _FLEET_ALERTS,
+            {
+                "alerts": "count(*)",
+                "high_severity_alerts": "count(*) filter (where severity = 'HIGH')",
             },
         ),
     )
@@ -159,7 +203,8 @@ def query_metric(
 
 # Metrics that are sums. Their change between two periods splits cleanly across groups.
 # Rates and averages do not: a site can improve on every shift and still drop overall.
-ADDITIVE = {"production_tons", "downtime_hours", "sales_revenue", "units_sold"}
+ADDITIVE = {"production_tons", "downtime_hours", "sales_revenue", "units_sold",
+            "engine_on_hours", "reported_hours", "alerts", "high_severity_alerts"}
 
 
 def explain_change(

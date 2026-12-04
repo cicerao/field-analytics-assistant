@@ -4,7 +4,8 @@
 # When a definition changes, it changes in this file first.
 #
 # A subject is one area of the business with its own rules and its own
-# access scope. Production is scoped by site. Dealer sales is scoped by region.
+# access scope. Production and the fleet subjects are scoped by site. Dealer sales
+# is scoped by region.
 
 subjects:
   production:
@@ -67,3 +68,59 @@ subjects:
         owner: pricing manager
         definition: Gross revenue minus net revenue, divided by gross revenue, times 100.
     dimensions: [region, dealer_id, product_line, sale_day]
+
+  # Machine telemetry from the John Deere Operations Center API.
+  fleet_hours:
+    scope: site
+    timezone: America/Chicago
+    rules:
+      local_time: >
+        The API reports every timestamp in UTC. Engine intervals are converted
+        to the operation's local time before any other rule applies.
+      production_day: >
+        The same production day as production: 06:00 to 06:00 local time. An
+        engine interval that crosses 06:00 or 18:00 is cut there, so each part
+        counts in the production day and the shift it happened in.
+      engine_state: >
+        Engine state 1 is engine on and 0 is engine off. The public
+        documentation shows the field without listing its values, so this
+        mapping is a written rule here and is confirmed against the
+        organization before go live.
+      unreported_time: >
+        When the telematics terminal is powered off, the API records nothing.
+        Time with no record counts as neither on nor off. It lowers reported
+        hours. It does not lower utilization.
+    metrics:
+      engine_on_hours:
+        unit: hours
+        owner: maintenance supervisor
+        definition: Sum of hours the engine was on.
+      reported_hours:
+        unit: hours
+        owner: maintenance supervisor
+        definition: Sum of hours the terminal reported, engine on or off.
+      engine_utilization_pct:
+        unit: percent
+        owner: maintenance supervisor
+        definition: Engine on hours divided by reported hours, times 100.
+    dimensions: [site, machine_id, shift, production_day]
+
+  fleet_alerts:
+    scope: site
+    rules:
+      alert_day: >
+        An alert counts in the production day (06:00 to 06:00 local time) in
+        which the machine raised it, whether or not anyone acknowledged it.
+      severity: >
+        Severity is the one the machine reported: INFO, MEDIUM, or HIGH. It is
+        never recalculated here.
+    metrics:
+      alerts:
+        unit: alerts
+        owner: maintenance supervisor
+        definition: Number of diagnostic trouble code alerts raised.
+      high_severity_alerts:
+        unit: alerts
+        owner: maintenance supervisor
+        definition: Number of alerts raised with severity HIGH.
+    dimensions: [site, machine_id, severity, production_day]

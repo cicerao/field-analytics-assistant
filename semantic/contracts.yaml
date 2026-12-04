@@ -23,3 +23,28 @@ sources:
       units: {type: integer, min: 1, max: 500}
       list_price: {type: number, min: 1}
       discount_pct: {type: number, min: 0, max: 40}
+
+  # Written by src/field_analytics/deere.py from the Operations Center API.
+  fleet_engine_hours:
+    owner: fleet telematics (John Deere Operations Center)
+    columns:
+      start_ts: {type: timestamp}
+      end_ts: {type: timestamp}
+      site: {type: text, allowed: [north, river, ridge]}
+      machine_id: {type: text}
+      principal_id: {type: integer, min: 1}
+      engine_state: {type: integer, min: 0, max: 1}
+
+  fleet_alerts:
+    owner: fleet telematics (John Deere Operations Center)
+    columns:
+      alert_id: {type: text}
+      ts: {type: timestamp}
+      site: {type: text, allowed: [north, river, ridge]}
+      machine_id: {type: text}
+      principal_id: {type: integer, min: 1}
+      severity: {type: text, allowed: [INFO, MEDIUM, HIGH]}
+      color: {type: text}
+      code: {type: text}
+      description: {type: text}
+      occurrences: {type: integer, min: 1}

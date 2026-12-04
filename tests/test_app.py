@@ -36,3 +36,10 @@ def test_changing_role_changes_what_the_screen_can_read(app):
 def test_screen_queries_show_up_as_product_signal(app):
     app.run()
     assert any(e["kind"] == "query" and e["metric"] == "production_tons" for e in usage.read())
+
+
+def test_control_room_shows_only_the_sites_the_role_can_read(app):
+    app.run()
+    box(app, "Role").set_value("north_supervisor").run()
+    assert not app.exception
+    assert next(m for m in app.metric if m.label == "Machines reporting").value == "4"

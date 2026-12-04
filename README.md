@@ -8,7 +8,7 @@ New here, or not an engineer? Start with the [plain language guide (PDF)](docs/g
 
 ![The screen: output per hour by site and shift, with what the number covers](docs/screen.png)
 
-The data is synthetic. My production work lives in private company repositories, so I wrote this sample to show the same way of working on numbers I can publish. It covers two subjects I know well: harvesting machines running two shifts across three sites, and machine sales through a dealer channel in three regions.
+The data is synthetic. My production work lives in private company repositories, so I wrote this sample to show the same way of working on numbers I can publish. It covers three subjects I know well: harvesting machines running two shifts across three sites, the telemetry of those machines in the shape of the John Deere Operations Center API, and machine sales through a dealer channel in three regions.
 
 ## The problem it solves
 
@@ -48,7 +48,7 @@ Two loops keep it healthy. What people ask repeatedly becomes a proposed test, s
 
 | Path | What it does |
 |---|---|
-| `semantic/metrics.yaml` | Metric definitions and written rules for two subjects: production (by site) and dealer sales (by region) |
+| `semantic/metrics.yaml` | Metric definitions and written rules: production and machine telemetry (by site), dealer sales (by region) |
 | `semantic/roles.yaml` | Which sites and regions each role may read, and who may request actions |
 | `src/field_analytics/metrics.py` | The metric SQL (DuckDB), with every model supplied argument validated |
 | `src/field_analytics/access.py` | Access by role, applied to every query |
@@ -58,8 +58,11 @@ Two loops keep it healthy. What people ask repeatedly becomes a proposed test, s
 | `src/field_analytics/actions.py` | Actions create a pending request. A person approves it |
 | `src/field_analytics/assistant.py` | The tool loop that asks Claude, shared by the app and the evaluation set |
 | `src/field_analytics/usage.py` | The usage log: what people ask for and what gets refused |
+| `src/field_analytics/deere.py` | Reads John Deere Operations Center responses (equipment, hours of operation, alerts) and builds the two fleet tables |
+| `data/deere/` | Synthetic API responses in the published shapes, the script that generates them, and the machine to site list |
+| `src/field_analytics/fleet.py` | The control room view: one row per machine for one production day |
 | `app/app.py`, `app.yaml` | The Streamlit screen, ready to deploy as a Databricks App |
-| `skills/` | Two Agent Skills: how Claude should answer on production and on dealer sales, and what it must never do |
+| `skills/` | Three Agent Skills: how Claude should answer on production, on machine telemetry, and on dealer sales, and what it must never do |
 | `evals/` | The evaluation set, the independent expected values, the grader, and the script that proposes new cases from usage |
 | `docs/guide.pdf` | A plain language guide to the whole thing |
 | `databricks/build_gold_production.py` | The same rules in PySpark, writing a Delta table on Databricks |
@@ -72,8 +75,8 @@ Two loops keep it healthy. What people ask repeatedly becomes a proposed test, s
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
-pytest                        # 59 tests (the Spark parity test is skipped without PySpark)
-python evals/run_evals.py     # 12 evaluation cases, graded against the tools
+pytest                        # 76 tests (the Spark parity test is skipped without PySpark)
+python evals/run_evals.py     # 17 evaluation cases, graded against the tools
 ```
 
 ### The screen
@@ -86,6 +89,38 @@ streamlit run app/app.py
 Pick a role in the sidebar. Without an API key the screen runs with no model: a few selectors call the same tools Claude would, and every result shows what the number covers and how the metric is defined. Set `ANTHROPIC_API_KEY` and the selectors give way to a question box.
 
 To run it as a Databricks App, create an app in your workspace from this repository. `app.yaml` starts the screen and `requirements.txt` lists what Databricks needs to install. To turn on the question box there, add the API key as a secret resource on the app and uncomment the two lines in `app.yaml`.
+
+### Machine telemetry from John Deere Operations Center
+
+![The control room: one row per machine for one production day](docs/control_room.png)
+
+The control room tab reads machine telemetry in the shape the John Deere Operations Center API returns it. I use three resources: equipment, hours of operation, and alerts.
+
+The responses in `data/deere/responses` are synthetic. I generated them from the shapes published at developer.deere.com, and no customer organization was read to build this sample. A customer's machine data belongs to the customer.
+
+```bash
+python data/deere/generate_responses.py   # writes the synthetic responses again, same seed, same files
+python scripts/pull_deere.py              # builds data/fleet_engine_hours.csv and data/fleet_alerts.csv
+```
+
+The API hands you facts about an engine. The supervisor asks about a shift. Four things sit between the two, and each one is a written rule in `semantic/metrics.yaml`:
+
+1. **UTC to local time.** The API answers in UTC. An interval that starts at 11:00 UTC started at 06:00 in Chicago, which is the first minute of the day shift.
+2. **Intervals cross shifts.** One engine interval can start on the day shift and end on the night shift. `deere.py` cuts it at 06:00 and 18:00, so each part counts where it happened. This is the same production day rule the production numbers use, which is why the two subjects can sit side by side.
+3. **Silence is not a stopped engine.** When the terminal is powered off, the API records nothing. That time counts as neither on nor off. It lowers reported hours and leaves utilization alone.
+4. **The API does not know your sites.** `data/deere/machine_sites.csv` says which machine works where, and operations owns it. A machine the API returns with no site is reported and left out, so it never shows up under the wrong supervisor.
+
+The expected values for these metrics are computed from the raw API responses, one minute at a time, and not from the tables built from them. So the evaluation set checks the flattening step too.
+
+To read a real organization, get an access token through the OAuth 2 authorization code flow with scope `eq1`, then:
+
+```bash
+export DEERE_ACCESS_TOKEN=...
+export DEERE_ORG_ID=...
+python scripts/pull_deere.py --live
+```
+
+The live path is covered by tests with a stand in for the HTTP call: paging through `nextPage` links, the seven day limit on alert requests, and the token on every request. I have not run it against an organization from this repository. The engine state mapping (1 is on, 0 is off) is the first thing I would confirm when I do, because the public documentation shows the field without listing its values.
 
 ### What people ask
 
@@ -175,6 +210,8 @@ On Databricks, import the same file as a notebook. It writes `main.field.gold_pr
 
 **Expected values are computed, not typed.** A typed expected value goes stale the day the data changes. Here the grader recomputes each one from the raw file with code that shares nothing with the metric layer.
 
+**The source's shape stops at the door.** Nothing past `deere.py` knows what an Operations Center response looks like. The metric layer reads two flat tables with a contract each. When the API changes, and John Deere is moving machine endpoints to the newer equipment API, one file changes.
+
 **Actions wait for a person.** The assistant can ask for a maintenance window. That writes a pending request and stops. `scripts/approve.py` is the human step.
 
 **A proposal is checked before it is trusted, whoever made it.** A proposed column rename, from the matcher or from Claude, is applied to the file and the contract is run again. A proposed evaluation case has to pass the independent calculation. What fails the check never reaches a person as a recommendation.
@@ -191,6 +228,7 @@ This is a sample, so a few things are simpler than what I run at work:
 - The metric layer would read the Delta gold table through a SQL warehouse, not a CSV through DuckDB.
 - The usage log would be a Delta table, and accepted files would land in a bronze table instead of a folder.
 - Quarantine and pending requests would raise a ticket for the source owner named in the contract.
+- The Operations Center pull would run on a schedule and load only what is new, with the token refreshed from a secret store. Engine hours meter readings and location history would come in next, for service intervals and for the map.
 
 ## How this was built
 

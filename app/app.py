@@ -18,7 +18,7 @@ import pandas as pd  # noqa: E402
 import streamlit as st  # noqa: E402
 import yaml  # noqa: E402
 
-from field_analytics import assistant, metrics, usage  # noqa: E402
+from field_analytics import assistant, fleet, metrics, usage  # noqa: E402
 from field_analytics.access import Access  # noqa: E402
 from field_analytics.config import ROLES_FILE  # noqa: E402
 
@@ -72,7 +72,7 @@ with st.sidebar:
     st.caption(f"Regions: {', '.join(access.regions) or 'none'}")
 
 st.title("Field analytics assistant")
-ask_tab, signal_tab = st.tabs(["Ask", "What people ask"])
+ask_tab, room_tab, signal_tab = st.tabs(["Ask", "Control room", "What people ask"])
 has_model = bool(os.environ.get("ANTHROPIC_API_KEY"))
 
 with ask_tab:
@@ -110,6 +110,29 @@ with ask_tab:
                 if choice != "all I can read":
                     args[subject.scope] = choice
                 show_result({"args": args, "result": assistant.run_tool(role, "query_metric", args)})
+
+with room_tab:
+    st.caption("Machine telemetry in the shape of the John Deere Operations Center API. The data is synthetic.")
+    if not access.sites:
+        st.warning("This role cannot read machine data.")
+    else:
+        day = st.date_input("Production day (06:00 to 06:00)", date(2026, 9, 30), min_value=date(2026, 9, 1), max_value=date(2026, 9, 30))
+        board = pd.DataFrame(fleet.control_room(access, day.isoformat()))
+        if board.empty:
+            st.info("No machine reported on that day.")
+        else:
+            on, reported = board["engine_on_hours"].sum(), board["reported_hours"].sum()
+            tiles = st.columns(4)
+            tiles[0].metric("Machines reporting", len(board))
+            tiles[1].metric("Engine on hours", f"{on:,.1f}")
+            tiles[2].metric("Engine utilization", f"{100 * on / reported:.1f}%")
+            tiles[3].metric("High severity alerts", int(board["high_severity_alerts"].sum()))
+            st.caption(f"Covering {', '.join(access.sites)}. Machines that need a look come first.")
+            st.dataframe(board, hide_index=True)
+            st.bar_chart(board, x="machine_id", y="engine_utilization_pct", color="site")
+        with st.expander("How these numbers are defined"):
+            for name, rule in metrics.describe_metric("engine_utilization_pct")["rules"].items():
+                st.write(f"**Rule: {name}.** {rule}")
 
 with signal_tab:
     st.caption("From the usage log. The role is recorded, never the person, and never the rows returned.")
